@@ -1,0 +1,2589 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบลงวันที่และจัดการขั้นตอนปลูกผัก</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3f5f3;
+      --surface: #ffffff;
+      --surface-subtle: #f8faf8;
+      --border: #d5ddd6;
+      --grid-border: #334155;
+      --ink: #18221b;
+      --muted: #55655a;
+      --brand: #1f6f43;
+      --brand-hover: #185835;
+      --brand-ink: #ffffff;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+
+      /* Capture.PNG exact spreadsheet palette */
+      --th-date-bg: #efc4c4;
+      --col-plant-bg: #cce6cf;
+      --col-water-bg: #fff9db;
+      --col-fert-bg: #fceec7;
+      --col-nursery-bg: #dceefb;
+      --col-box-bg: #c9dcf2;
+      --col-harvest-bg: #ecd4df;
+
+      /* Greenhouse status highlight colors matching Capture.PNG vibrancy */
+      --house-nursery: #38e8ff;
+      --house-gh1: #ffeb3b;
+      --house-gh2: #ffa726;
+      --house-gh3: #7cb3f5;
+
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.04);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --font: "Sarabun", Tahoma, "Noto Sans Thai", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.4;
+      font-size: 13.5px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2) var(--space-4);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .app-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .db-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .db-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+
+    .db-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .db-pill.is-loading .db-dot,
+    .db-pill.is-saving .db-dot {
+      background: #eab308;
+    }
+
+    .db-pill.is-connected {
+      border-color: #a7f3d0;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+
+    .db-pill.is-connected .db-dot {
+      background: #10b981;
+    }
+
+    .db-pill.is-error {
+      border-color: #fecaca;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .db-pill.is-error .db-dot {
+      background: var(--danger);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .top-panels {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    @media (min-width: 960px) {
+      .top-panels {
+        grid-template-columns: 1.1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .card-title {
+      margin: 0 0 var(--space-2) 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .card-note {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: var(--space-2);
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .thai-date-hint {
+      font-size: 11.5px;
+      color: var(--brand);
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    input[type="date"],
+    input[type="text"],
+    input[type="number"],
+    select {
+      font: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid #b8c4ba;
+      border-radius: 6px;
+      padding: 6px 8px;
+      width: 100%;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="date"]:focus,
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(31, 111, 67, 0.16);
+    }
+
+    .input-error {
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.14) !important;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 11.5px;
+      margin-top: 2px;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-color: #b8c4ba;
+    }
+
+    .btn-secondary:hover {
+      background: #eaf0eb;
+      border-color: #96a899;
+    }
+
+    .helper-line {
+      margin: var(--space-2) 0 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Timeframe configuration strip */
+    .timeframe-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(62px, 1fr));
+      gap: 6px;
+      margin-bottom: var(--space-2);
+    }
+
+    @media (max-width: 640px) {
+      .timeframe-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tf-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tf-item span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tf-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+    }
+
+    .tf-input-wrap input[type="number"] {
+      padding: 2px 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .schedule-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-2);
+      padding-top: var(--space-2);
+      border-top: 1px dashed var(--border);
+    }
+
+    .schedule-bar .field {
+      flex: 1 1 160px;
+    }
+
+    /* Spreadsheet Table Card */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sheet-table th,
+    .sheet-table td {
+      border: 1px solid var(--grid-border);
+      padding: 2px 5px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 13px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .sheet-table thead th {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+      padding: 5px 6px;
+      white-space: nowrap;
+    }
+
+    .sheet-table thead th.th-pink {
+      background: var(--th-date-bg);
+    }
+
+    .sheet-table thead th.th-plain {
+      background: #ffffff;
+    }
+
+    .sheet-table thead th.th-control {
+      background: #f4f6f8;
+    }
+
+    /* Column pastel fills matching Capture.PNG */
+    .td-plant {
+      background: var(--col-plant-bg);
+    }
+
+    .td-water {
+      background: var(--col-water-bg);
+    }
+
+    .td-fert {
+      background: var(--col-fert-bg);
+    }
+
+    .td-nursery {
+      background: var(--col-nursery-bg);
+    }
+
+    .td-box {
+      background: var(--col-box-bg);
+      font-weight: 700;
+    }
+
+    .td-harvest {
+      background: var(--col-harvest-bg);
+      font-weight: 700;
+    }
+
+    .td-status {
+      background: #ffffff;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .td-status.status-nursery {
+      background: var(--house-nursery);
+      color: #092c34;
+      font-weight: 700;
+    }
+
+    .td-status.status-gh1 {
+      background: var(--house-gh1);
+      color: #1f2937;
+      font-weight: 700;
+    }
+
+    .td-status.status-gh2 {
+      background: var(--house-gh2);
+      color: #1f2937;
+      font-weight: 700;
+    }
+
+    .td-status.status-gh3 {
+      background: var(--house-gh3);
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .td-status.status-pending-gh {
+      background: #fffbeb;
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    .wait-house-note {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      padding: 0 2px;
+    }
+
+    .cell-select-prompt {
+      border-color: #d97706 !important;
+      background: #fffbeb !important;
+      font-weight: 600;
+    }
+
+    .td-kind {
+      background: #ffffff;
+    }
+
+    .td-house {
+      background: #ffffff;
+    }
+
+    .td-actions {
+      background: #fafbfc;
+    }
+
+    .sheet-table tbody tr:hover td {
+      filter: brightness(0.975);
+    }
+
+    /* Click-to-edit date button inside pastel cell */
+    .cell-date-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .cell-date-btn {
+      font: inherit;
+      font-size: 13px;
+      line-height: 1.25;
+      color: inherit;
+      font-weight: inherit;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 1px 3px;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .cell-date-btn:hover,
+    .cell-date-btn:focus-visible {
+      background: rgba(255, 255, 255, 0.65);
+      border-color: rgba(15, 23, 42, 0.35);
+      outline: none;
+    }
+
+    input[type="date"].inline-date-editor {
+      font: inherit;
+      font-size: 12px;
+      padding: 1px 3px;
+      border-radius: 4px;
+      border: 1px solid var(--brand);
+      background: #ffffff;
+      width: 112px;
+    }
+
+    input[type="text"].kind-input {
+      font: inherit;
+      font-size: 13px;
+      line-height: 1.25;
+      text-align: center;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 4px;
+      padding: 1px 2px;
+      width: 52px;
+    }
+
+    input[type="text"].kind-input:hover,
+    input[type="text"].kind-input:focus {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      box-shadow: none;
+      outline: none;
+    }
+
+    /* Compact controls inside table cells */
+    select.cell-select {
+      padding: 1px 4px;
+      font-size: 12px;
+      line-height: 1.2;
+      height: 23px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      width: auto;
+    }
+
+    .action-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: nowrap;
+    }
+
+    .action-row select.cell-select {
+      width: auto;
+    }
+
+    .icon-btn {
+      font: inherit;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: #eef2f6;
+      border-color: #94a3b8;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .icon-btn-sync {
+      color: var(--accent);
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+
+    .icon-btn-sync:hover {
+      background: #ccfbf1 !important;
+      border-color: #5eead4 !important;
+    }
+
+    .icon-btn-del {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-bg);
+    }
+
+    .icon-btn-del:hover {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+    }
+
+    /* Empty state */
+    .empty-cell {
+      padding: 28px 16px !important;
+      background: #ffffff;
+      text-align: center;
+      white-space: normal !important;
+    }
+
+    .empty-title {
+      margin: 0 0 4px 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .empty-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-bar {
+      padding: 7px var(--space-3);
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px var(--space-3);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .house-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .swatch-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.35);
+      display: inline-block;
+    }
+
+    /* Greenhouse Floorplan Status Section (modeled after image.png) */
+    .gh-section-header {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .gh-section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .gh-section-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .gh-matrix-wrap {
+      padding: var(--space-3) var(--space-4) var(--space-4);
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    .gh-floorplan-matrix {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+      min-width: 260px;
+    }
+
+    .gh-pillar {
+      display: none;
+      background: #d9d9d9;
+    }
+
+    .gh-row-spacer {
+      display: none;
+    }
+
+    @media (min-width: 920px) {
+      .gh-floorplan-matrix {
+        grid-template-columns: minmax(320px, 1fr) 28px minmax(320px, 1fr);
+        column-gap: 0;
+        row-gap: 0;
+      }
+
+      .gh-pillar {
+        display: block;
+      }
+
+      .gh-row-spacer {
+        display: block;
+        grid-column: 1 / -1;
+        height: 22px;
+      }
+    }
+
+    .gh-unit {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gh-banner {
+      background: #d9d9d9;
+      color: #111827;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 10px;
+      border-top: 1px solid #c7c7c7;
+      border-bottom: 1px solid #c7c7c7;
+    }
+
+    .gh-beds-grid {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr;
+      align-items: start;
+    }
+
+    .gh-walkway {
+      min-height: 100%;
+      background: #ffffff;
+    }
+
+    table.gh-bed-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gh-bed-table td {
+      border: 1px solid #1e293b;
+      height: 22px;
+      padding: 1px 3px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 12px;
+      font-weight: 500;
+      background: #ffffff;
+      color: #111827;
+      user-select: none;
+    }
+
+    .gh-bed-table td.is-occupied {
+      font-weight: 600;
+    }
+
+    .gh-batch-list {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .gh-batch-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 8px;
+      padding: 4px 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .gh-batch-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .gh-color-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.45);
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .gh-color-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .gh-batch-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    select.gh-mini-select {
+      font: inherit;
+      font-size: 12px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      width: auto;
+    }
+
+    input[type="number"].gh-mini-num {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 3px;
+      width: 44px;
+      text-align: center;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+    }
+
+    /* Smartphone & Compact Mobile Optimizations */
+    @media (max-width: 768px) {
+      .sheet-table thead th:first-child,
+      .sheet-table tbody td.td-plant {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        box-shadow: 1px 0 0 var(--grid-border);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        font-size: 12.5px;
+      }
+
+      .app-header {
+        padding: 8px 10px;
+      }
+
+      .app-title {
+        font-size: 17.5px;
+      }
+
+      .app-subtitle {
+        font-size: 11.5px;
+      }
+
+      .db-bar {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .container {
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .top-panels {
+        gap: 8px;
+      }
+
+      .card {
+        padding: 10px;
+      }
+
+      .card-title {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        align-items: start;
+      }
+
+      .form-grid > .field:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .form-grid .thai-date-hint[aria-hidden="true"] {
+        display: none;
+      }
+
+      .form-grid .btn {
+        width: 100%;
+      }
+
+      .schedule-bar {
+        gap: 6px;
+      }
+
+      .schedule-bar .btn {
+        width: 100%;
+      }
+
+      .sheet-table th,
+      .sheet-table td {
+        padding: 2px 4px;
+        font-size: 12px;
+      }
+
+      .sheet-table thead th {
+        font-size: 12px;
+        padding: 4px 5px;
+      }
+
+      .cell-date-btn,
+      input[type="text"].kind-input {
+        font-size: 12px;
+        padding: 1px 2px;
+      }
+
+      input[type="text"].kind-input {
+        width: 46px;
+      }
+
+      select.cell-select,
+      .icon-btn,
+      .wait-house-note {
+        font-size: 11.5px;
+      }
+
+      .legend-bar {
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+
+      .gh-section-header {
+        padding: 8px 10px;
+      }
+
+      .gh-section-title {
+        font-size: 14px;
+      }
+
+      .gh-matrix-wrap {
+        padding: 8px 10px 10px;
+      }
+
+      .gh-beds-grid {
+        grid-template-columns: 1fr 12px 1fr;
+      }
+
+      .gh-bed-table td {
+        height: 20px;
+        font-size: 11px;
+        padding: 0 2px;
+      }
+
+      .gh-batch-item {
+        font-size: 11.5px;
+        padding: 4px 6px;
+      }
+    }
+
+    /* Export / Import Backup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-tab {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .modal-tab:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .modal-tab.is-active {
+      color: var(--brand);
+      border-bottom-color: var(--brand);
+      background: var(--surface);
+    }
+
+    .modal-body {
+      padding: 12px 14px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-pane.is-active {
+      display: flex;
+    }
+
+    .modal-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .modal-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    textarea.backup-textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--ink);
+      background: var(--surface-subtle);
+      border: 1px solid #b8c4ba;
+      border-radius: 6px;
+      padding: 8px;
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    textarea.backup-textarea:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(31, 111, 67, 0.16);
+      background: var(--surface);
+    }
+
+    .file-upload-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .file-upload-box label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    input[type="file"].backup-file-input {
+      font: inherit;
+      font-size: 12.5px;
+      padding: 5px;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .backup-status-msg {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .backup-status-msg.is-error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .backup-status-msg.is-ok {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner" style="align-items: center;">
+      <div>
+        <h1 class="app-title">ระบบลงวันที่ปลูกผัก</h1>
+        <p class="app-subtitle">ขั้นตอน: ลงถาด → ลงน้ำเปล่า → ลงน้ำปุ๋ย → ย้ายลงอนุบาล (1 โรง) → ย้ายเข้าโรงเรือน (3 โรง)</p>
+      </div>
+      <div class="db-bar" aria-live="polite">
+        <span class="db-pill is-loading" id="dbStatusPill" title="https://alwayz-f304a-default-rtdb.asia-southeast1.firebasedatabase.app/">
+          <span class="db-dot"></span>
+          <span id="dbStatusText">กำลังเชื่อมต่อ Firebase...</span>
+        </span>
+        <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="reloadDbBtn" class="icon-btn" title="ดึงข้อมูลล่าสุดจาก Firebase">ดึงข้อมูลล่าสุด</button>
+          <button type="button" id="openBackupBtn" class="icon-btn" title="สำรองข้อมูล (Export) และนำเข้าข้อมูล (Import)">Export / Import</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="top-panels" aria-label="ส่วนจัดการการลงปลูกและกรอบเวลา">
+      <!-- Add New Planting Card -->
+      <div class="card">
+        <h2 class="card-title">
+          <span>ลงวันที่ปลูกผัก</span>
+          <span class="card-note">วันแรกเริ่มที่ &ldquo;ลงถาด&rdquo; เสมอ</span>
+        </h2>
+        <form id="addPlantForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="plantDateInput">วันปลูก</label>
+              <input type="date" id="plantDateInput" required>
+              <span class="thai-date-hint" id="plantDatePreview"></span>
+              <span class="error-msg" id="plantDateError">กรุณาระบุวันปลูก</span>
+            </div>
+
+            <div class="field">
+              <label for="varietySelect">ชนิดผัก</label>
+              <select id="varietySelect">
+                <option value="กรีน">กรีน</option>
+                <option value="เร้ด">เร้ด</option>
+                <option value="คอส">คอส</option>
+                <option value="__custom__">ระบุชนิดอื่น...</option>
+              </select>
+              <input type="text" id="customVarietyInput" placeholder="พิมพ์ชื่อชนิดผัก" style="display:none; margin-top:4px;">
+              <span class="thai-date-hint" aria-hidden="true"></span>
+              <span class="error-msg" id="varietyError">กรุณาระบุชนิดผัก</span>
+            </div>
+
+            <div class="field">
+              <button type="submit" class="btn btn-primary">+ บันทึกวันปลูก</button>
+              <span class="thai-date-hint" aria-hidden="true"></span>
+            </div>
+          </div>
+        </form>
+        <p class="helper-line">คลิกที่วันที่ในตารางเพื่อแก้ไขกำหนดวันย้ายรายรอบได้โดยตรง และเลือกโรงเรือนในตารางเมื่อถึงกำหนดย้าย</p>
+      </div>
+
+      <!-- Timeframe & Scheduled Move Card -->
+      <div class="card">
+        <h2 class="card-title">
+          <span>กรอบเวลาที่กำหนด (นับจากวันปลูก)</span>
+          <button type="button" id="recalcDatesBtn" class="icon-btn" title="คำนวณกำหนดวันในตารางใหม่ตามจำนวนวันด้านล่าง">คำนวณวันตามกรอบนี้</button>
+        </h2>
+
+        <div class="timeframe-grid">
+          <div class="tf-item">
+            <span title="ลงน้ำเปล่า">ลงน้ำเปล่า</span>
+            <div class="tf-input-wrap">
+              +<input type="number" id="tfWater" min="0" max="365" value="3" aria-label="จำนวนวันลงน้ำเปล่า">วัน
+            </div>
+          </div>
+          <div class="tf-item">
+            <span title="3ใบ ลงน้ำปุ๋ย">3ใบ ลงน้ำปุ๋ย</span>
+            <div class="tf-input-wrap">
+              +<input type="number" id="tfFert" min="0" max="365" value="10" aria-label="จำนวนวันลงน้ำปุ๋ย">วัน
+            </div>
+          </div>
+          <div class="tf-item">
+            <span title="ย้ายลงอนุบาล">ย้ายลงอนุบาล</span>
+            <div class="tf-input-wrap">
+              +<input type="number" id="tfNursery" min="0" max="365" value="15" aria-label="จำนวนวันย้ายลงอนุบาล">วัน
+            </div>
+          </div>
+          <div class="tf-item">
+            <span title="ย้ายเข้าโรงเรือน">ย้ายเข้าโรงเรือน</span>
+            <div class="tf-input-wrap">
+              +<input type="number" id="tfGreenhouse" min="0" max="365" value="20" aria-label="จำนวนวันย้ายเข้าโรงเรือน">วัน
+            </div>
+          </div>
+          <div class="tf-item">
+            <span title="วันเก็บเกี่ยว">วันเก็บเกี่ยว</span>
+            <div class="tf-input-wrap">
+              +<input type="number" id="tfHarvest" min="0" max="365" value="45" aria-label="จำนวนวันเก็บเกี่ยว">วัน
+            </div>
+          </div>
+        </div>
+
+        <div class="schedule-bar">
+          <div class="field">
+            <label for="refDateInput">วันที่ใช้อัพเดทสถานะตามกรอบเวลา</label>
+            <input type="date" id="refDateInput">
+            <span class="thai-date-hint" id="refDatePreview"></span>
+          </div>
+          <button type="button" id="updateByScheduleBtn" class="btn btn-secondary">
+            อัพเดทตามกรอบเวลา
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Spreadsheet Table modeled after Capture.PNG -->
+    <section class="table-card" aria-label="ตารางวันที่ปลูกและสถานะผัก">
+      <div class="table-scroll">
+        <table class="sheet-table">
+          <thead>
+            <tr>
+              <th class="th-pink">วันปลูก</th>
+              <th class="th-pink">ลงน้ำเปล่า</th>
+              <th class="th-pink">3ใบ ลงน้ำปุ๋ย</th>
+              <th class="th-pink">ย้ายลงอนุบาล</th>
+              <th class="th-pink">ลงกล่อง / เข้าโรงเรือน</th>
+              <th class="th-pink">วันเก็บเกี่ยว 35 วัน</th>
+              <th class="th-plain">สถานะ</th>
+              <th class="th-plain">ชนิด</th>
+              <th class="th-control">โรงเรือน</th>
+              <th class="th-control">ย้ายขั้นตอน (ด้วยตนเอง / ตามวัน)</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+      </div>
+      <div class="legend-bar">
+        <div class="house-swatches">
+          <span>สีสถานะโรงเรือน:</span>
+          <span class="swatch-item"><i class="swatch-box" style="background:#ffffff"></i> ถาด / น้ำเปล่า / น้ำปุ๋ย</span>
+          <span class="swatch-item"><i class="swatch-box" style="background:var(--house-nursery)"></i> โรงอนุบาล (1 โรง)</span>
+          <span class="swatch-item"><i class="swatch-box" style="background:var(--house-gh1)"></i> โรงเรือน 1</span>
+          <span class="swatch-item"><i class="swatch-box" style="background:var(--house-gh2)"></i> โรงเรือน 2</span>
+          <span class="swatch-item"><i class="swatch-box" style="background:var(--house-gh3)"></i> โรงเรือน 3</span>
+        </div>
+        <span>คลิกวันที่ในช่องสีเพื่อปรับแก้กำหนดวันย้ายของแต่ละแถวได้อิสระ</span>
+      </div>
+    </section>
+
+    <!-- Greenhouse Floorplan Status Section modeled after image.png -->
+    <section class="table-card" aria-label="สถานะโรงเรือน">
+      <div class="gh-section-header">
+        <h2 class="gh-section-title">สถานะโรงเรือน</h2>
+        <span class="gh-section-sub">อัพเดทอัตโนมัติตามขั้นตอนอนุบาลและการเลือกโรงเรือน 1–3 (คลิกสีเพื่อสลับสี และปรับฝั่ง/จำนวนช่องของแต่ละรอบได้)</span>
+      </div>
+      <div class="gh-matrix-wrap">
+        <div class="gh-floorplan-matrix" id="ghFloorplanMatrix"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Export / Import Backup Modal -->
+  <div class="modal-backdrop" id="backupModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="backupModalTitle">สำรองและนำเข้าข้อมูล (Export / Import)</h2>
+        <button type="button" class="icon-btn" id="closeBackupBtn" aria-label="ปิดหน้าต่าง">ปิด</button>
+      </div>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab is-active" id="tabExportBtn" role="tab" aria-selected="true">Export สำรองข้อมูล</button>
+        <button type="button" class="modal-tab" id="tabImportBtn" role="tab" aria-selected="false">Import นำเข้าข้อมูล</button>
+      </div>
+      <div class="modal-body">
+        <!-- Export Pane -->
+        <div class="tab-pane is-active" id="paneExport" role="tabpanel">
+          <p class="modal-desc">ส่งออกข้อมูลทั้งหมด (รายการวันปลูก วันที่กำหนดรายช่อง ขั้นตอน โรงอนุบาล/โรงเรือน การจัดช่องปลูก และค่ากรอบเวลา) เป็นไฟล์ JSON เพื่อเก็บสำรอง</p>
+          <div class="modal-actions-row">
+            <button type="button" class="btn btn-primary" id="downloadJsonBtn">ดาวน์โหลดไฟล์ .json</button>
+            <button type="button" class="btn btn-secondary" id="copyJsonBtn">คัดลอกข้อความ JSON</button>
+          </div>
+          <textarea id="exportJsonArea" class="backup-textarea" readonly aria-label="ข้อมูลสำรอง JSON"></textarea>
+        </div>
+
+        <!-- Import Pane -->
+        <div class="tab-pane" id="paneImport" role="tabpanel">
+          <p class="modal-desc">นำเข้าไฟล์สำรอง (.json) หรือวางข้อความ JSON ที่สำรองไว้ เพื่อกู้คืนข้อมูลทั้งหมดให้กลับมาครบถ้วนตามเดิม</p>
+          <div class="file-upload-box">
+            <label for="importFileInput">เลือกไฟล์สำรอง (.json)</label>
+            <input type="file" id="importFileInput" class="backup-file-input" accept=".json,application/json">
+          </div>
+          <textarea id="importJsonArea" class="backup-textarea" placeholder="หรือวางข้อความ JSON ที่สำรองไว้ที่นี่..." aria-label="วางข้อมูลสำรอง JSON สำหรับนำเข้า"></textarea>
+          <div id="importStatusMsg" class="backup-status-msg" role="status"></div>
+          <div class="modal-actions-row">
+            <button type="button" class="btn btn-primary" id="confirmImportBtn">นำเข้าข้อมูล (Import)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const THAI_MONTHS = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      const STAGES = [
+        { key: 'tray', label: '1. ลงถาด', statusText: 'ถาด' },
+        { key: 'water', label: '2. ลงน้ำเปล่า', statusText: 'น้ำเปล่า' },
+        { key: 'fertilizer', label: '3. ลงน้ำปุ๋ย', statusText: 'น้ำปุ๋ย' },
+        { key: 'nursery', label: '4. ย้ายลงอนุบาล', statusText: 'โรงอนุบาล' },
+        { key: 'greenhouse', label: '5. ย้ายเข้าโรงเรือน', statusText: '' }
+      ];
+
+      const GREENHOUSES = {
+        nursery: { label: 'โรงอนุบาล', css: 'status-nursery' },
+        gh1: { label: 'โรงเรือน 1', css: 'status-gh1' },
+        gh2: { label: 'โรงเรือน 2', css: 'status-gh2' },
+        gh3: { label: 'โรงเรือน 3', css: 'status-gh3' }
+      };
+
+      function syncGreenhouseForStage(batch) {
+        if (batch.stage === 'nursery') {
+          batch.greenhouse = 'nursery';
+        } else if (batch.stage === 'greenhouse') {
+          if (batch.greenhouse === 'nursery') {
+            batch.greenhouse = '';
+          }
+        } else {
+          batch.greenhouse = '';
+        }
+      }
+
+      const SLOT_COLORS = [
+        { bg: '#4a86e8', ink: '#111827' },
+        { bg: '#ffff00', ink: '#111827' },
+        { bg: '#93c47d', ink: '#111827' },
+        { bg: '#ff9900', ink: '#111827' },
+        { bg: '#ff33ff', ink: '#111827' },
+        { bg: '#ea9999', ink: '#111827' },
+        { bg: '#38e8ff', ink: '#111827' },
+        { bg: '#9933ff', ink: '#ffffff' },
+        { bg: '#ff3b30', ink: '#ffffff' }
+      ];
+
+      const HOUSE_UNITS = [
+        { key: 'gh1', title: 'โรงเรือน 1' },
+        { key: 'gh2', title: 'โรงเรือน 2' },
+        { key: 'gh3', title: 'โรงเรือน 3' },
+        { key: 'nursery', title: 'อนุบาล' }
+      ];
+
+      const SLOTS_PER_WING = 24;
+
+      function getDefaultBatchColor(id) {
+        const idx = (Math.max(1, Number(id) || 1) - 1) % SLOT_COLORS.length;
+        return SLOT_COLORS[idx].bg;
+      }
+
+      function getInkForSlotColor(bg) {
+        const match = SLOT_COLORS.find((c) => c.bg.toLowerCase() === String(bg || '').toLowerCase());
+        return match ? match.ink : '#111827';
+      }
+
+      const DB_BASE_URL = 'https://alwayz-f304a-default-rtdb.asia-southeast1.firebasedatabase.app';
+      const DB_ENDPOINT = `${DB_BASE_URL}/vegetable_planting.json`;
+
+      let batches = [];
+      let nextId = 1;
+      let activeDateEdit = null; // { id, field }
+      let isLoadingInitial = true;
+      let hasLocalEdits = false;
+      let isSaving = false;
+      let saveQueued = false;
+
+      // DOM elements
+      const dbStatusPill = document.getElementById('dbStatusPill');
+      const dbStatusText = document.getElementById('dbStatusText');
+      const reloadDbBtn = document.getElementById('reloadDbBtn');
+      const addPlantForm = document.getElementById('addPlantForm');
+      const plantDateInput = document.getElementById('plantDateInput');
+      const plantDatePreview = document.getElementById('plantDatePreview');
+      const plantDateError = document.getElementById('plantDateError');
+      const varietySelect = document.getElementById('varietySelect');
+      const customVarietyInput = document.getElementById('customVarietyInput');
+      const varietyError = document.getElementById('varietyError');
+
+      const tfWater = document.getElementById('tfWater');
+      const tfFert = document.getElementById('tfFert');
+      const tfNursery = document.getElementById('tfNursery');
+      const tfGreenhouse = document.getElementById('tfGreenhouse');
+      const tfHarvest = document.getElementById('tfHarvest');
+      const recalcDatesBtn = document.getElementById('recalcDatesBtn');
+
+      const refDateInput = document.getElementById('refDateInput');
+      const refDatePreview = document.getElementById('refDatePreview');
+      const updateByScheduleBtn = document.getElementById('updateByScheduleBtn');
+      const sheetBody = document.getElementById('sheetBody');
+      const ghFloorplanMatrix = document.getElementById('ghFloorplanMatrix');
+
+      function setDbStatus(state, message) {
+        dbStatusPill.className = `db-pill is-${state}`;
+        dbStatusText.textContent = message;
+      }
+
+      function formatFirebaseError(err) {
+        const msg = err && err.message ? err.message : '';
+        if (msg === 'AUTH_DENIED') {
+          return 'เชื่อมต่อไม่ได้: ติดสิทธิ์ Rules ของ Firebase (ต้องเปิด read/write)';
+        }
+        if (msg.startsWith('HTTP_')) {
+          return `เชื่อมต่อ Firebase ขัดข้อง (${msg.replace('HTTP_', 'HTTP ')})`;
+        }
+        return 'เชื่อมต่อ Firebase ไม่สำเร็จ (ตรวจสอบเครือข่ายหรือเปิดไฟล์ใช้งานจริง)';
+      }
+
+      async function saveToFirebase() {
+        hasLocalEdits = true;
+        if (isSaving) {
+          saveQueued = true;
+          return;
+        }
+        isSaving = true;
+        setDbStatus('saving', 'กำลังบันทึกข้อมูล...');
+        try {
+          const payload = {
+            batches,
+            nextId,
+            timeframes: getTimeframeOffsets(),
+            updatedAt: new Date().toISOString()
+          };
+          const res = await fetch(DB_ENDPOINT, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('AUTH_DENIED');
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP_${res.status}`);
+          }
+          setDbStatus('connected', 'บันทึกบน Firebase แล้ว');
+        } catch (err) {
+          setDbStatus('error', formatFirebaseError(err));
+        } finally {
+          isSaving = false;
+          if (saveQueued) {
+            saveQueued = false;
+            saveToFirebase();
+          }
+        }
+      }
+
+      async function loadFromFirebase(isManualReload) {
+        if (isManualReload) {
+          hasLocalEdits = false;
+        }
+        setDbStatus('loading', 'กำลังดึงข้อมูลจาก Firebase...');
+        try {
+          const res = await fetch(DB_ENDPOINT, {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('AUTH_DENIED');
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP_${res.status}`);
+          }
+          const data = await res.json();
+
+          if (!isManualReload && hasLocalEdits) {
+            isLoadingInitial = false;
+            renderTable();
+            saveToFirebase();
+            return;
+          }
+
+          if (data && typeof data === 'object') {
+            if (data.timeframes && typeof data.timeframes === 'object') {
+              if (data.timeframes.water !== undefined) tfWater.value = data.timeframes.water;
+              if (data.timeframes.fertilizer !== undefined) tfFert.value = data.timeframes.fertilizer;
+              if (data.timeframes.nursery !== undefined) tfNursery.value = data.timeframes.nursery;
+              if (data.timeframes.greenhouse !== undefined) tfGreenhouse.value = data.timeframes.greenhouse;
+              if (data.timeframes.harvest !== undefined) tfHarvest.value = data.timeframes.harvest;
+            }
+            const rawBatches = data.batches
+              ? (Array.isArray(data.batches) ? data.batches : Object.values(data.batches))
+              : [];
+            batches = rawBatches.filter(Boolean).map((b, idx) => {
+              const bId = Number(b.id) || (idx + 1);
+              const stageVal = b.stage || 'tray';
+              let ghVal = typeof b.greenhouse === 'string' ? b.greenhouse : '';
+              if (stageVal === 'nursery' && !ghVal) {
+                ghVal = 'nursery';
+              }
+              return {
+                id: bId,
+                datePlant: b.datePlant || getTodayISO(),
+                dateWater: b.dateWater || getTodayISO(),
+                dateFertilizer: b.dateFertilizer || getTodayISO(),
+                dateNursery: b.dateNursery || getTodayISO(),
+                dateGreenhouse: b.dateGreenhouse || getTodayISO(),
+                dateHarvest: b.dateHarvest || getTodayISO(),
+                stage: stageVal,
+                greenhouse: ghVal,
+                variety: b.variety || 'กรีน',
+                slotCount: Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10)),
+                slotWing: ['auto', 'left', 'right'].includes(b.slotWing) ? b.slotWing : 'auto',
+                slotColor: b.slotColor || getDefaultBatchColor(bId)
+              };
+            });
+            const maxBatchId = batches.reduce((m, item) => Math.max(m, item.id), 0);
+            nextId = Math.max(Number(data.nextId) || 1, maxBatchId + 1);
+          } else {
+            batches = [];
+            nextId = 1;
+          }
+
+          setDbStatus('connected', 'เชื่อมต่อ Firebase แล้ว');
+        } catch (err) {
+          setDbStatus('error', formatFirebaseError(err));
+        } finally {
+          isLoadingInitial = false;
+          renderTable();
+        }
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysISO(isoDate, days) {
+        const parts = isoDate.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return isoDate;
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
+        dt.setUTCDate(dt.getUTCDate() + Number(days || 0));
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatThaiBuddhistDate(isoDate) {
+        if (!isoDate) return '-';
+        const parts = isoDate.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return isoDate;
+        const day = String(parts[2]).padStart(2, '0');
+        const month = THAI_MONTHS[parts[1] - 1] || '';
+        const buddhistYear = parts[0] + 543;
+        return `${day}-${month}-${buddhistYear}`;
+      }
+
+      function getTimeframeOffsets() {
+        const parseOffset = (el, fallback) => {
+          const val = parseInt(el.value, 10);
+          if (isNaN(val) || val < 0) {
+            el.value = fallback;
+            return fallback;
+          }
+          return val;
+        };
+        return {
+          water: parseOffset(tfWater, 3),
+          fertilizer: parseOffset(tfFert, 10),
+          nursery: parseOffset(tfNursery, 15),
+          greenhouse: parseOffset(tfGreenhouse, 20),
+          harvest: parseOffset(tfHarvest, 45)
+        };
+      }
+
+      function computeScheduleFromPlantDate(plantISO) {
+        const tf = getTimeframeOffsets();
+        return {
+          datePlant: plantISO,
+          dateWater: addDaysISO(plantISO, tf.water),
+          dateFertilizer: addDaysISO(plantISO, tf.fertilizer),
+          dateNursery: addDaysISO(plantISO, tf.nursery),
+          dateGreenhouse: addDaysISO(plantISO, tf.greenhouse),
+          dateHarvest: addDaysISO(plantISO, tf.harvest)
+        };
+      }
+
+      function computeStageForDate(batch, refISO) {
+        if (!refISO) return batch.stage;
+        if (refISO >= batch.dateGreenhouse) return 'greenhouse';
+        if (refISO >= batch.dateNursery) return 'nursery';
+        if (refISO >= batch.dateFertilizer) return 'fertilizer';
+        if (refISO >= batch.dateWater) return 'water';
+        return 'tray';
+      }
+
+      function updateDatePreviews() {
+        plantDatePreview.textContent = plantDateInput.value
+          ? `รูปแบบ พ.ศ.: ${formatThaiBuddhistDate(plantDateInput.value)}`
+          : '';
+        refDatePreview.textContent = refDateInput.value
+          ? `เทียบ ณ วันที่: ${formatThaiBuddhistDate(refDateInput.value)}`
+          : '';
+      }
+
+      function getStatusDisplay(batch) {
+        if (batch.stage === 'nursery') {
+          if (!batch.greenhouse) {
+            return { text: 'รอเลือกโรงเรือน', className: 'td-status status-pending-gh' };
+          }
+          return { text: 'โรงอนุบาล', className: 'td-status status-nursery' };
+        }
+        if (batch.stage === 'greenhouse') {
+          const gh = (batch.greenhouse && batch.greenhouse !== 'nursery')
+            ? GREENHOUSES[batch.greenhouse]
+            : null;
+          if (!gh) {
+            return { text: 'รอเลือกโรงเรือน', className: 'td-status status-pending-gh' };
+          }
+          return { text: gh.label, className: `td-status ${gh.css}` };
+        }
+        const st = STAGES.find((s) => s.key === batch.stage) || STAGES[0];
+        return { text: st.statusText, className: 'td-status' };
+      }
+
+      function renderDateCell(batch, field, tdClass) {
+        const td = document.createElement('td');
+        td.className = tdClass;
+        const wrap = document.createElement('div');
+        wrap.className = 'cell-date-wrap';
+
+        if (activeDateEdit && activeDateEdit.id === batch.id && activeDateEdit.field === field) {
+          const input = document.createElement('input');
+          input.type = 'date';
+          input.className = 'inline-date-editor';
+          input.value = batch[field];
+          let committed = false;
+          const commit = () => {
+            if (committed) return;
+            committed = true;
+            let didChange = false;
+            if (input.value && input.value !== batch[field]) {
+              if (field === 'datePlant') {
+                const updatedDates = computeScheduleFromPlantDate(input.value);
+                Object.assign(batch, updatedDates);
+              } else {
+                batch[field] = input.value;
+              }
+              didChange = true;
+            }
+            activeDateEdit = null;
+            renderTable();
+            if (didChange) {
+              saveToFirebase();
+            }
+          };
+          input.addEventListener('change', commit);
+          input.addEventListener('blur', commit);
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              committed = true;
+              activeDateEdit = null;
+              renderTable();
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              commit();
+            }
+          });
+          wrap.appendChild(input);
+          setTimeout(() => input.focus(), 0);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell-date-btn';
+          btn.title = 'คลิกเพื่อแก้ไขวันที่';
+          btn.textContent = formatThaiBuddhistDate(batch[field]);
+          btn.addEventListener('click', () => {
+            activeDateEdit = { id: batch.id, field };
+            renderTable();
+          });
+          wrap.appendChild(btn);
+        }
+
+        td.appendChild(wrap);
+        return td;
+      }
+
+      function getActiveHouseKey(batch) {
+        if (batch.stage === 'nursery' && batch.greenhouse === 'nursery') return 'nursery';
+        if (batch.stage === 'greenhouse' && ['gh1', 'gh2', 'gh3'].includes(batch.greenhouse)) {
+          return batch.greenhouse;
+        }
+        return null;
+      }
+
+      function allocateHouseSlots(houseBatches) {
+        const leftSlots = new Array(SLOTS_PER_WING).fill(null);
+        const rightSlots = new Array(SLOTS_PER_WING).fill(null);
+
+        const fillInto = (arr, batch, count) => {
+          let rem = count;
+          for (let i = 0; i < arr.length && rem > 0; i++) {
+            if (arr[i] === null) {
+              arr[i] = batch;
+              rem--;
+            }
+          }
+          return rem;
+        };
+
+        houseBatches.filter((b) => b.slotWing === 'left').forEach((b) => {
+          const cnt = Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10));
+          const rem = fillInto(leftSlots, b, cnt);
+          if (rem > 0) fillInto(rightSlots, b, rem);
+        });
+
+        houseBatches.filter((b) => b.slotWing === 'right').forEach((b) => {
+          const cnt = Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10));
+          const rem = fillInto(rightSlots, b, cnt);
+          if (rem > 0) fillInto(leftSlots, b, rem);
+        });
+
+        houseBatches.filter((b) => !b.slotWing || b.slotWing === 'auto').forEach((b) => {
+          const cnt = Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10));
+          const rem = fillInto(leftSlots, b, cnt);
+          if (rem > 0) fillInto(rightSlots, b, rem);
+        });
+
+        return { leftSlots, rightSlots };
+      }
+
+      function buildBedTable(slotsArr, wingLabel, houseTitle) {
+        const table = document.createElement('table');
+        table.className = 'gh-bed-table';
+        const tbody = document.createElement('tbody');
+        const rows = SLOTS_PER_WING / 2;
+
+        for (let r = 0; r < rows; r++) {
+          const tr = document.createElement('tr');
+          for (let c = 0; c < 2; c++) {
+            const idx = r * 2 + c;
+            const slotNum = idx + 1;
+            const td = document.createElement('td');
+            td.textContent = String(slotNum);
+            const owner = slotsArr[idx];
+            if (owner) {
+              const colorBg = owner.slotColor || getDefaultBatchColor(owner.id);
+              td.className = 'is-occupied';
+              td.style.backgroundColor = colorBg;
+              td.style.color = getInkForSlotColor(colorBg);
+              td.title = `${houseTitle} • ${wingLabel} ช่อง ${slotNum}: ${owner.variety} (ปลูก ${formatThaiBuddhistDate(owner.datePlant)})`;
+            } else {
+              td.title = `${houseTitle} • ${wingLabel} ช่อง ${slotNum}: ว่าง`;
+            }
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+
+        table.appendChild(tbody);
+        return table;
+      }
+
+      function renderGreenhouseMap() {
+        if (!ghFloorplanMatrix) return;
+        ghFloorplanMatrix.innerHTML = '';
+
+        HOUSE_UNITS.forEach((unit, idx) => {
+          const unitEl = document.createElement('div');
+          unitEl.className = 'gh-unit';
+
+          const banner = document.createElement('div');
+          banner.className = 'gh-banner';
+          banner.textContent = unit.title;
+          unitEl.appendChild(banner);
+
+          const houseBatches = batches.filter((b) => getActiveHouseKey(b) === unit.key);
+          const { leftSlots, rightSlots } = allocateHouseSlots(houseBatches);
+
+          const bedsGrid = document.createElement('div');
+          bedsGrid.className = 'gh-beds-grid';
+
+          const leftTable = buildBedTable(leftSlots, 'ฝั่งซ้าย', unit.title);
+          const walkway = document.createElement('div');
+          walkway.className = 'gh-walkway';
+          walkway.setAttribute('aria-hidden', 'true');
+          const rightTable = buildBedTable(rightSlots, 'ฝั่งขวา', unit.title);
+
+          bedsGrid.appendChild(leftTable);
+          bedsGrid.appendChild(walkway);
+          bedsGrid.appendChild(rightTable);
+          unitEl.appendChild(bedsGrid);
+
+          if (houseBatches.length > 0) {
+            const listEl = document.createElement('div');
+            listEl.className = 'gh-batch-list';
+
+            houseBatches.forEach((batch) => {
+              if (!batch.slotColor) {
+                batch.slotColor = getDefaultBatchColor(batch.id);
+              }
+              const item = document.createElement('div');
+              item.className = 'gh-batch-item';
+
+              const info = document.createElement('div');
+              info.className = 'gh-batch-info';
+
+              const colorBtn = document.createElement('button');
+              colorBtn.type = 'button';
+              colorBtn.className = 'gh-color-btn';
+              colorBtn.style.backgroundColor = batch.slotColor;
+              colorBtn.title = 'คลิกเพื่อเปลี่ยนสีไฮไลต์ช่อง';
+              colorBtn.setAttribute('aria-label', 'เปลี่ยนสีไฮไลต์ช่อง');
+              colorBtn.addEventListener('click', () => {
+                const curIdx = SLOT_COLORS.findIndex(
+                  (c) => c.bg.toLowerCase() === String(batch.slotColor).toLowerCase()
+                );
+                const nextColor = SLOT_COLORS[(curIdx + 1) % SLOT_COLORS.length].bg;
+                batch.slotColor = nextColor;
+                renderGreenhouseMap();
+                saveToFirebase();
+              });
+
+              const labelSpan = document.createElement('span');
+              labelSpan.textContent = `${batch.variety} (${formatThaiBuddhistDate(batch.datePlant)})`;
+
+              info.appendChild(colorBtn);
+              info.appendChild(labelSpan);
+
+              const controls = document.createElement('div');
+              controls.className = 'gh-batch-controls';
+
+              const wingSelect = document.createElement('select');
+              wingSelect.className = 'gh-mini-select';
+              wingSelect.setAttribute('aria-label', 'เลือกฝั่งแปลงปลูก');
+              [
+                { val: 'auto', text: 'เรียงต่อเนื่อง' },
+                { val: 'left', text: 'ฝั่งซ้าย' },
+                { val: 'right', text: 'ฝั่งขวา' }
+              ].forEach((optItem) => {
+                const opt = document.createElement('option');
+                opt.value = optItem.val;
+                opt.textContent = optItem.text;
+                if ((batch.slotWing || 'auto') === optItem.val) opt.selected = true;
+                wingSelect.appendChild(opt);
+              });
+              wingSelect.addEventListener('change', () => {
+                batch.slotWing = wingSelect.value;
+                renderGreenhouseMap();
+                saveToFirebase();
+              });
+
+              const countInput = document.createElement('input');
+              countInput.type = 'number';
+              countInput.className = 'gh-mini-num';
+              countInput.min = '1';
+              countInput.max = '48';
+              countInput.value = String(batch.slotCount || 10);
+              countInput.setAttribute('aria-label', 'จำนวนช่อง');
+              countInput.addEventListener('change', () => {
+                const val = parseInt(countInput.value, 10);
+                batch.slotCount = isNaN(val) ? 10 : Math.min(48, Math.max(1, val));
+                countInput.value = String(batch.slotCount);
+                renderGreenhouseMap();
+                saveToFirebase();
+              });
+
+              const unitText = document.createElement('span');
+              unitText.textContent = 'ช่อง';
+
+              controls.appendChild(wingSelect);
+              controls.appendChild(countInput);
+              controls.appendChild(unitText);
+
+              item.appendChild(info);
+              item.appendChild(controls);
+              listEl.appendChild(item);
+            });
+
+            unitEl.appendChild(listEl);
+          }
+
+          ghFloorplanMatrix.appendChild(unitEl);
+
+          if (idx === 0 || idx === 2) {
+            const pillar = document.createElement('div');
+            pillar.className = 'gh-pillar';
+            pillar.setAttribute('aria-hidden', 'true');
+            ghFloorplanMatrix.appendChild(pillar);
+          } else if (idx === 1) {
+            const spacer = document.createElement('div');
+            spacer.className = 'gh-row-spacer';
+            spacer.setAttribute('aria-hidden', 'true');
+            ghFloorplanMatrix.appendChild(spacer);
+          }
+        });
+      }
+
+      function renderTable() {
+        sheetBody.innerHTML = '';
+
+        if (batches.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 10;
+          td.className = 'empty-cell';
+          if (isLoadingInitial) {
+            td.innerHTML = `
+              <p class="empty-title">กำลังโหลดข้อมูลจาก Firebase...</p>
+              <p class="empty-desc">กำลังดึงรายการบันทึกวันปลูกผักจากฐานข้อมูล</p>
+            `;
+          } else {
+            td.innerHTML = `
+              <p class="empty-title">ยังไม่มีรายการลงวันที่ปลูกผัก</p>
+              <p class="empty-desc">เลือกวันปลูกและชนิดผักด้านบน แล้วกด &ldquo;+ บันทึกวันปลูก&rdquo; (วันแรกเริ่มในถาดเสมอ และเลือกโรงเรือนเมื่อถึงกำหนดย้าย)</p>
+            `;
+          }
+          tr.appendChild(td);
+          sheetBody.appendChild(tr);
+          renderGreenhouseMap();
+          return;
+        }
+
+        const checkISO = refDateInput.value || getTodayISO();
+
+        batches.forEach((batch) => {
+          const tr = document.createElement('tr');
+
+          // 6 date columns modeled after Capture.PNG
+          tr.appendChild(renderDateCell(batch, 'datePlant', 'td-plant'));
+          tr.appendChild(renderDateCell(batch, 'dateWater', 'td-water'));
+          tr.appendChild(renderDateCell(batch, 'dateFertilizer', 'td-fert'));
+          tr.appendChild(renderDateCell(batch, 'dateNursery', 'td-nursery'));
+          tr.appendChild(renderDateCell(batch, 'dateGreenhouse', 'td-box'));
+          tr.appendChild(renderDateCell(batch, 'dateHarvest', 'td-harvest'));
+
+          // Status cell
+          const statusInfo = getStatusDisplay(batch);
+          const tdStatus = document.createElement('td');
+          tdStatus.className = statusInfo.className;
+          tdStatus.textContent = statusInfo.text;
+          tr.appendChild(tdStatus);
+
+          // Variety cell (editable inline)
+          const tdKind = document.createElement('td');
+          tdKind.className = 'td-kind';
+          const kindInput = document.createElement('input');
+          kindInput.type = 'text';
+          kindInput.className = 'kind-input';
+          kindInput.value = batch.variety;
+          kindInput.setAttribute('aria-label', 'ชนิดผัก');
+          kindInput.addEventListener('change', () => {
+            const val = kindInput.value.trim();
+            if (val && val !== batch.variety) {
+              batch.variety = val;
+              renderGreenhouseMap();
+              saveToFirebase();
+            } else {
+              kindInput.value = batch.variety;
+            }
+          });
+          tdKind.appendChild(kindInput);
+          tr.appendChild(tdKind);
+
+          // Greenhouse selector cell — selectable once due for nursery/greenhouse or moved there
+          const tdHouse = document.createElement('td');
+          tdHouse.className = 'td-house';
+          const canSelectHouse =
+            batch.stage === 'nursery' ||
+            batch.stage === 'greenhouse' ||
+            checkISO >= batch.dateNursery ||
+            checkISO >= batch.dateGreenhouse;
+
+          if (!canSelectHouse) {
+            const waitNote = document.createElement('span');
+            waitNote.className = 'wait-house-note';
+            waitNote.textContent = 'รอถึงกำหนดย้าย';
+            tdHouse.appendChild(waitNote);
+          } else {
+            const houseSelect = document.createElement('select');
+            houseSelect.className = !batch.greenhouse
+              ? 'cell-select cell-select-prompt'
+              : 'cell-select';
+            houseSelect.setAttribute('aria-label', 'เลือกโรงเรือน');
+
+            const placeholderOpt = document.createElement('option');
+            placeholderOpt.value = '';
+            placeholderOpt.textContent = '-- เลือกโรงเรือน --';
+            if (!batch.greenhouse) {
+              placeholderOpt.selected = true;
+            }
+            houseSelect.appendChild(placeholderOpt);
+
+            ['nursery', 'gh1', 'gh2', 'gh3'].forEach((key) => {
+              const opt = document.createElement('option');
+              opt.value = key;
+              opt.textContent = GREENHOUSES[key].label;
+              if (batch.greenhouse === key) {
+                opt.selected = true;
+              }
+              houseSelect.appendChild(opt);
+            });
+
+            houseSelect.addEventListener('change', () => {
+              batch.greenhouse = houseSelect.value;
+              if (batch.greenhouse === 'nursery') {
+                batch.stage = 'nursery';
+              } else if (['gh1', 'gh2', 'gh3'].includes(batch.greenhouse)) {
+                batch.stage = 'greenhouse';
+              }
+              renderTable();
+              saveToFirebase();
+            });
+            tdHouse.appendChild(houseSelect);
+          }
+          tr.appendChild(tdHouse);
+
+          // Manual & Scheduled Stage Movement cell
+          const tdActions = document.createElement('td');
+          tdActions.className = 'td-actions';
+          const actionRow = document.createElement('div');
+          actionRow.className = 'action-row';
+
+          const stageIdx = STAGES.findIndex((s) => s.key === batch.stage);
+
+          const prevBtn = document.createElement('button');
+          prevBtn.type = 'button';
+          prevBtn.className = 'icon-btn';
+          prevBtn.textContent = '‹';
+          prevBtn.title = 'ย้อนกลับขั้นตอนก่อนหน้า';
+          prevBtn.disabled = stageIdx <= 0;
+          prevBtn.addEventListener('click', () => {
+            if (stageIdx > 0) {
+              batch.stage = STAGES[stageIdx - 1].key;
+              syncGreenhouseForStage(batch);
+              renderTable();
+              saveToFirebase();
+            }
+          });
+
+          const stageSelect = document.createElement('select');
+          stageSelect.className = 'cell-select';
+          stageSelect.setAttribute('aria-label', 'เลือกขั้นตอนการปลูก');
+          STAGES.forEach((st) => {
+            const opt = document.createElement('option');
+            opt.value = st.key;
+            opt.textContent = (st.key === 'greenhouse' && ['gh1', 'gh2', 'gh3'].includes(batch.greenhouse))
+              ? `5. ย้ายเข้า${GREENHOUSES[batch.greenhouse].label}`
+              : st.label;
+            if (st.key === batch.stage) opt.selected = true;
+            stageSelect.appendChild(opt);
+          });
+          stageSelect.addEventListener('change', () => {
+            batch.stage = stageSelect.value;
+            syncGreenhouseForStage(batch);
+            renderTable();
+            saveToFirebase();
+          });
+
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button';
+          nextBtn.className = 'icon-btn';
+          nextBtn.textContent = '›';
+          nextBtn.title = 'ย้ายไปขั้นตอนถัดไป';
+          nextBtn.disabled = stageIdx >= STAGES.length - 1;
+          nextBtn.addEventListener('click', () => {
+            if (stageIdx < STAGES.length - 1) {
+              batch.stage = STAGES[stageIdx + 1].key;
+              syncGreenhouseForStage(batch);
+              renderTable();
+              saveToFirebase();
+            }
+          });
+
+          const syncBtn = document.createElement('button');
+          syncBtn.type = 'button';
+          syncBtn.className = 'icon-btn icon-btn-sync';
+          syncBtn.textContent = 'ตามวัน';
+          syncBtn.title = 'อัพเดทแถวนี้ตามวันที่กำหนดเทียบกับวันที่ตรวจสอบ';
+          syncBtn.addEventListener('click', () => {
+            batch.stage = computeStageForDate(batch, refDateInput.value || getTodayISO());
+            syncGreenhouseForStage(batch);
+            renderTable();
+            saveToFirebase();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'icon-btn icon-btn-del';
+          delBtn.textContent = 'ลบ';
+          delBtn.title = 'ลบรายการนี้';
+          delBtn.addEventListener('click', () => {
+            batches = batches.filter((item) => item.id !== batch.id);
+            renderTable();
+            saveToFirebase();
+          });
+
+          actionRow.appendChild(prevBtn);
+          actionRow.appendChild(stageSelect);
+          actionRow.appendChild(nextBtn);
+          actionRow.appendChild(syncBtn);
+          actionRow.appendChild(delBtn);
+          tdActions.appendChild(actionRow);
+          tr.appendChild(tdActions);
+
+          sheetBody.appendChild(tr);
+        });
+
+        renderGreenhouseMap();
+      }
+
+      // Event Listeners
+      varietySelect.addEventListener('change', () => {
+        const isCustom = varietySelect.value === '__custom__';
+        customVarietyInput.style.display = isCustom ? 'block' : 'none';
+        varietyError.classList.remove('visible');
+        customVarietyInput.classList.remove('input-error');
+        if (isCustom) customVarietyInput.focus();
+      });
+
+      plantDateInput.addEventListener('change', () => {
+        plantDateInput.classList.remove('input-error');
+        plantDateError.classList.remove('visible');
+        updateDatePreviews();
+      });
+
+      refDateInput.addEventListener('change', () => {
+        updateDatePreviews();
+        renderTable();
+      });
+
+      addPlantForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let valid = true;
+
+        if (!plantDateInput.value) {
+          plantDateInput.classList.add('input-error');
+          plantDateError.classList.add('visible');
+          valid = false;
+        } else {
+          plantDateInput.classList.remove('input-error');
+          plantDateError.classList.remove('visible');
+        }
+
+        let variety = varietySelect.value;
+        if (variety === '__custom__') {
+          variety = customVarietyInput.value.trim();
+          if (!variety) {
+            customVarietyInput.classList.add('input-error');
+            varietyError.classList.add('visible');
+            valid = false;
+          } else {
+            customVarietyInput.classList.remove('input-error');
+            varietyError.classList.remove('visible');
+          }
+        }
+
+        if (!valid) return;
+
+        const schedule = computeScheduleFromPlantDate(plantDateInput.value);
+        const newBatchId = nextId++;
+
+        // Day 1 always starts in tray ('tray') without pre-selecting a greenhouse
+        batches.push({
+          id: newBatchId,
+          ...schedule,
+          stage: 'tray',
+          greenhouse: '',
+          variety,
+          slotCount: 10,
+          slotWing: 'auto',
+          slotColor: getDefaultBatchColor(newBatchId)
+        });
+
+        if (varietySelect.value === '__custom__') {
+          customVarietyInput.value = '';
+        }
+
+        renderTable();
+        saveToFirebase();
+      });
+
+      [tfWater, tfFert, tfNursery, tfGreenhouse, tfHarvest].forEach((inputEl) => {
+        inputEl.addEventListener('change', () => {
+          getTimeframeOffsets();
+          saveToFirebase();
+        });
+      });
+
+      recalcDatesBtn.addEventListener('click', () => {
+        batches.forEach((batch) => {
+          const updated = computeScheduleFromPlantDate(batch.datePlant);
+          Object.assign(batch, updated);
+        });
+        renderTable();
+        saveToFirebase();
+      });
+
+      updateByScheduleBtn.addEventListener('click', () => {
+        const checkISO = refDateInput.value || getTodayISO();
+        batches.forEach((batch) => {
+          batch.stage = computeStageForDate(batch, checkISO);
+          syncGreenhouseForStage(batch);
+        });
+        renderTable();
+        saveToFirebase();
+      });
+
+      reloadDbBtn.addEventListener('click', () => {
+        loadFromFirebase(true);
+      });
+
+      // Export / Import Backup Modal Logic
+      const openBackupBtn = document.getElementById('openBackupBtn');
+      const closeBackupBtn = document.getElementById('closeBackupBtn');
+      const backupModalBackdrop = document.getElementById('backupModalBackdrop');
+      const tabExportBtn = document.getElementById('tabExportBtn');
+      const tabImportBtn = document.getElementById('tabImportBtn');
+      const paneExport = document.getElementById('paneExport');
+      const paneImport = document.getElementById('paneImport');
+      const downloadJsonBtn = document.getElementById('downloadJsonBtn');
+      const copyJsonBtn = document.getElementById('copyJsonBtn');
+      const exportJsonArea = document.getElementById('exportJsonArea');
+      const importFileInput = document.getElementById('importFileInput');
+      const importJsonArea = document.getElementById('importJsonArea');
+      const importStatusMsg = document.getElementById('importStatusMsg');
+      const confirmImportBtn = document.getElementById('confirmImportBtn');
+
+      function isValidISODate(val) {
+        return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val);
+      }
+
+      function buildBackupData() {
+        return {
+          app: 'vegetable-planting-system',
+          schemaVersion: 1,
+          exportedAt: new Date().toISOString(),
+          data: {
+            nextId,
+            refDate: refDateInput.value || getTodayISO(),
+            timeframes: getTimeframeOffsets(),
+            batches: batches.map((b) => ({
+              id: b.id,
+              datePlant: b.datePlant,
+              dateWater: b.dateWater,
+              dateFertilizer: b.dateFertilizer,
+              dateNursery: b.dateNursery,
+              dateGreenhouse: b.dateGreenhouse,
+              dateHarvest: b.dateHarvest,
+              stage: b.stage,
+              greenhouse: b.greenhouse || '',
+              variety: b.variety,
+              slotCount: Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10)),
+              slotWing: ['auto', 'left', 'right'].includes(b.slotWing) ? b.slotWing : 'auto',
+              slotColor: b.slotColor || getDefaultBatchColor(b.id)
+            }))
+          }
+        };
+      }
+
+      function refreshExportJsonPreview() {
+        exportJsonArea.value = JSON.stringify(buildBackupData(), null, 2);
+      }
+
+      function setImportStatus(type, text) {
+        if (!type) {
+          importStatusMsg.className = 'backup-status-msg';
+          importStatusMsg.textContent = '';
+          return;
+        }
+        importStatusMsg.className = `backup-status-msg is-${type}`;
+        importStatusMsg.textContent = text;
+      }
+
+      function switchBackupTab(tab) {
+        const isExport = tab === 'export';
+        tabExportBtn.classList.toggle('is-active', isExport);
+        tabExportBtn.setAttribute('aria-selected', isExport ? 'true' : 'false');
+        tabImportBtn.classList.toggle('is-active', !isExport);
+        tabImportBtn.setAttribute('aria-selected', !isExport ? 'true' : 'false');
+        paneExport.classList.toggle('is-active', isExport);
+        paneImport.classList.toggle('is-active', !isExport);
+        if (isExport) {
+          refreshExportJsonPreview();
+        }
+      }
+
+      function openBackupModal() {
+        refreshExportJsonPreview();
+        setImportStatus('', '');
+        backupModalBackdrop.classList.add('is-open');
+      }
+
+      function closeBackupModal() {
+        backupModalBackdrop.classList.remove('is-open');
+      }
+
+      function applyBackupData(rawText) {
+        const trimmed = (rawText || '').trim();
+        if (!trimmed) {
+          return { ok: false, error: 'กรุณาเลือกไฟล์สำรอง (.json) หรือวางข้อความ JSON ก่อนกดนำเข้า' };
+        }
+
+        let parsed;
+        try {
+          parsed = JSON.parse(trimmed);
+        } catch (err) {
+          return { ok: false, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง กรุณาตรวจสอบไฟล์หรือข้อความที่วาง' };
+        }
+
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return { ok: false, error: 'ไม่พบโครงสร้างข้อมูลสำรองที่ถูกต้อง' };
+        }
+
+        const root = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
+          ? parsed.data
+          : parsed;
+
+        const hasRecognizedKeys =
+          ('batches' in root) ||
+          ('timeframes' in root) ||
+          parsed.app === 'vegetable-planting-system';
+
+        if (!hasRecognizedKeys) {
+          return { ok: false, error: 'ไม่พบโครงสร้างข้อมูลสำรองของระบบปลูกผักในไฟล์นี้' };
+        }
+
+        if (root.timeframes && typeof root.timeframes === 'object') {
+          const setTf = (el, v) => {
+            const n = parseInt(v, 10);
+            if (!isNaN(n) && n >= 0 && n <= 365) {
+              el.value = String(n);
+            }
+          };
+          setTf(tfWater, root.timeframes.water);
+          setTf(tfFert, root.timeframes.fertilizer);
+          setTf(tfNursery, root.timeframes.nursery);
+          setTf(tfGreenhouse, root.timeframes.greenhouse);
+          setTf(tfHarvest, root.timeframes.harvest);
+        }
+
+        if (isValidISODate(root.refDate)) {
+          refDateInput.value = root.refDate;
+          updateDatePreviews();
+        }
+
+        const rawList = root.batches
+          ? (Array.isArray(root.batches) ? root.batches : Object.values(root.batches))
+          : [];
+
+        const validStages = ['tray', 'water', 'fertilizer', 'nursery', 'greenhouse'];
+        const validHouses = ['', 'nursery', 'gh1', 'gh2', 'gh3'];
+
+        batches = rawList.filter((item) => item && typeof item === 'object').map((b, idx) => {
+          const bId = Number(b.id) || (idx + 1);
+          const pDate = isValidISODate(b.datePlant) ? b.datePlant : getTodayISO();
+          const fallbackDates = computeScheduleFromPlantDate(pDate);
+          const stageVal = validStages.includes(b.stage) ? b.stage : 'tray';
+          let ghVal = validHouses.includes(b.greenhouse) ? b.greenhouse : '';
+          if (stageVal === 'nursery' && !ghVal) {
+            ghVal = 'nursery';
+          } else if (['tray', 'water', 'fertilizer'].includes(stageVal)) {
+            ghVal = '';
+          }
+
+          return {
+            id: bId,
+            datePlant: pDate,
+            dateWater: isValidISODate(b.dateWater) ? b.dateWater : fallbackDates.dateWater,
+            dateFertilizer: isValidISODate(b.dateFertilizer) ? b.dateFertilizer : fallbackDates.dateFertilizer,
+            dateNursery: isValidISODate(b.dateNursery) ? b.dateNursery : fallbackDates.dateNursery,
+            dateGreenhouse: isValidISODate(b.dateGreenhouse) ? b.dateGreenhouse : fallbackDates.dateGreenhouse,
+            dateHarvest: isValidISODate(b.dateHarvest) ? b.dateHarvest : fallbackDates.dateHarvest,
+            stage: stageVal,
+            greenhouse: ghVal,
+            variety: (typeof b.variety === 'string' && b.variety.trim()) ? b.variety.trim() : 'กรีน',
+            slotCount: Math.min(48, Math.max(1, parseInt(b.slotCount, 10) || 10)),
+            slotWing: ['auto', 'left', 'right'].includes(b.slotWing) ? b.slotWing : 'auto',
+            slotColor: (typeof b.slotColor === 'string' && b.slotColor.trim())
+              ? b.slotColor.trim()
+              : getDefaultBatchColor(bId)
+          };
+        });
+
+        const maxBatchId = batches.reduce((m, item) => Math.max(m, item.id), 0);
+        nextId = Math.max(Number(root.nextId) || 1, maxBatchId + 1);
+        isLoadingInitial = false;
+        activeDateEdit = null;
+
+        renderTable();
+        refreshExportJsonPreview();
+        saveToFirebase();
+
+        return { ok: true };
+      }
+
+      openBackupBtn.addEventListener('click', openBackupModal);
+      closeBackupBtn.addEventListener('click', closeBackupModal);
+
+      backupModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === backupModalBackdrop) {
+          closeBackupModal();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backupModalBackdrop.classList.contains('is-open')) {
+          closeBackupModal();
+        }
+      });
+
+      tabExportBtn.addEventListener('click', () => switchBackupTab('export'));
+      tabImportBtn.addEventListener('click', () => switchBackupTab('import'));
+
+      downloadJsonBtn.addEventListener('click', () => {
+        const jsonStr = JSON.stringify(buildBackupData(), null, 2);
+        exportJsonArea.value = jsonStr;
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const dlAnchor = document.createElement('a');
+        dlAnchor.href = url;
+        dlAnchor.download = `vegetable-planting-backup-${getTodayISO()}.json`;
+        document.body.appendChild(dlAnchor);
+        dlAnchor.click();
+        document.body.removeChild(dlAnchor);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      copyJsonBtn.addEventListener('click', async () => {
+        refreshExportJsonPreview();
+        const text = exportJsonArea.value;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('NO_CLIPBOARD_API');
+          }
+        } catch (err) {
+          exportJsonArea.focus();
+          exportJsonArea.select();
+          try {
+            document.execCommand('copy');
+          } catch (_) {
+            // Selection remains highlighted for manual copy
+          }
+        }
+        const origLabel = copyJsonBtn.textContent;
+        copyJsonBtn.textContent = 'คัดลอกแล้ว';
+        setTimeout(() => {
+          copyJsonBtn.textContent = origLabel;
+        }, 1400);
+      });
+
+      importFileInput.addEventListener('change', () => {
+        const file = importFileInput.files && importFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          importJsonArea.value = typeof reader.result === 'string' ? reader.result : '';
+          setImportStatus('ok', 'อ่านไฟล์สำรองเรียบร้อย กดปุ่ม "นำเข้าข้อมูล (Import)" เพื่อกู้คืนข้อมูล');
+        };
+        reader.onerror = () => {
+          setImportStatus('error', 'ไม่สามารถอ่านไฟล์ที่เลือกได้ กรุณาลองใหม่อีกครั้ง');
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      confirmImportBtn.addEventListener('click', () => {
+        const res = applyBackupData(importJsonArea.value);
+        if (!res.ok) {
+          setImportStatus('error', res.error);
+        } else {
+          setImportStatus('ok', 'นำเข้าและกู้คืนข้อมูลครบถ้วนตามเดิมเรียบร้อยแล้ว');
+          importFileInput.value = '';
+        }
+      });
+
+      // Initialize defaults
+      const todayISO = getTodayISO();
+      plantDateInput.value = todayISO;
+      refDateInput.value = todayISO;
+      updateDatePreviews();
+      renderTable();
+      loadFromFirebase(false);
+    })();
+  </script>
+</body>
+</html>
